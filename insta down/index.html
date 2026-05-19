@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>InstaDown — Instagram Video Downloader</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --ig1:#f58529;--ig2:#dd2a7b;--ig3:#8134af;--ig4:#515bd4;
+  --grad:linear-gradient(135deg,#f58529,#dd2a7b,#8134af,#515bd4);
+  --dark:#0a0a0f;--card:#12121a;--card2:#1a1a28;
+  --border:rgba(255,255,255,0.07);--text:#f0f0ff;--muted:rgba(240,240,255,0.45);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  background:var(--dark);color:var(--text);
+  font-family:'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden;
+}
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(ellipse 60% 40% at 10% 10%,rgba(245,133,41,.12) 0%,transparent 60%),
+    radial-gradient(ellipse 50% 50% at 90% 20%,rgba(221,42,123,.10) 0%,transparent 60%),
+    radial-gradient(ellipse 60% 40% at 50% 90%,rgba(81,91,212,.10) 0%,transparent 60%);
+}
+
+/* NAV */
+nav{
+  position:sticky;top:0;z-index:100;padding:18px 40px;
+  display:flex;align-items:center;justify-content:space-between;
+  background:rgba(10,10,15,.85);backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+}
+.logo{
+  font-family:'Syne',sans-serif;font-weight:800;font-size:22px;
+  background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.logo span{font-weight:400;}
+.status-pill{
+  display:flex;align-items:center;gap:7px;font-size:12px;
+  padding:5px 14px;border-radius:20px;
+  background:rgba(255,255,255,.05);border:1px solid var(--border);
+  color:var(--muted);transition:all .3s;
+}
+.status-dot{width:7px;height:7px;border-radius:50%;background:#666;transition:background .3s;}
+.status-pill.ok .status-dot{background:#2bff8f;box-shadow:0 0 8px #2bff8f;}
+.status-pill.ok{color:#2bff8f;border-color:rgba(43,255,143,.25);}
+.status-pill.err .status-dot{background:#ff5c5c;box-shadow:0 0 8px #ff5c5c;}
+.status-pill.err{color:#ff5c5c;border-color:rgba(255,92,92,.25);}
+
+/* HERO */
+.hero{
+  position:relative;z-index:1;text-align:center;
+  padding:80px 20px 50px;
+}
+.hero-tag{
+  display:inline-block;margin-bottom:18px;
+  font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--ig2);
+}
+.hero h1{
+  font-family:'Syne',sans-serif;font-weight:800;
+  font-size:clamp(34px,7vw,74px);line-height:1.05;letter-spacing:-2px;margin-bottom:16px;
+}
+.hero h1 .grad{background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.hero p{font-size:16px;color:var(--muted);max-width:460px;margin:0 auto 44px;line-height:1.7;font-weight:300;}
+
+/* TABS */
+.tabs{display:flex;gap:8px;justify-content:center;margin-bottom:28px;position:relative;z-index:1;flex-wrap:wrap;padding:0 16px;}
+.tab{
+  padding:10px 26px;border-radius:40px;font-size:14px;font-weight:500;cursor:pointer;
+  border:1px solid var(--border);background:var(--card);color:var(--muted);
+  transition:all .25s;font-family:'DM Sans',sans-serif;display:flex;align-items:center;gap:7px;
+}
+.tab:hover{border-color:rgba(255,255,255,.2);color:var(--text);}
+.tab.active{background:var(--grad);border-color:transparent;color:#fff;box-shadow:0 0 30px rgba(221,42,123,.3);}
+
+/* INPUT */
+.input-wrap{position:relative;z-index:1;max-width:680px;margin:0 auto 40px;padding:0 20px;}
+.input-box{
+  background:var(--card);border:1px solid var(--border);border-radius:20px;
+  padding:6px 6px 6px 20px;display:flex;align-items:center;gap:10px;
+  transition:border-color .3s,box-shadow .3s;
+}
+.input-box:focus-within{border-color:rgba(221,42,123,.5);box-shadow:0 0 0 4px rgba(221,42,123,.08);}
+.input-box input{
+  flex:1;background:none;border:none;outline:none;font-size:15px;
+  color:var(--text);font-family:'DM Sans',sans-serif;padding:10px 0;
+}
+.input-box input::placeholder{color:var(--muted);}
+.btn-main{
+  padding:13px 26px;border-radius:14px;border:none;cursor:pointer;
+  background:var(--grad);color:#fff;font-weight:500;font-size:14px;
+  font-family:'DM Sans',sans-serif;white-space:nowrap;
+  transition:opacity .2s,transform .15s;
+}
+.btn-main:hover{opacity:.9;transform:scale(1.02);}
+.btn-main:active{transform:scale(.97);}
+.btn-main:disabled{opacity:.45;cursor:not-allowed;transform:none;}
+.hint-text{text-align:center;font-size:12px;color:var(--muted);margin-top:10px;}
+.hint-text strong{color:rgba(240,240,255,.65);}
+
+/* FEATURES */
+.features{
+  position:relative;z-index:1;display:flex;justify-content:center;
+  gap:10px;flex-wrap:wrap;margin-bottom:56px;padding:0 20px;
+}
+.feat{
+  display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);
+  background:var(--card);border:1px solid var(--border);padding:7px 14px;border-radius:30px;
+}
+.feat-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+
+/* LOADER */
+.loader{display:none;text-align:center;padding:56px;position:relative;z-index:1;}
+.loader.show{display:block;}
+.spinner{
+  width:44px;height:44px;margin:0 auto 14px;border-radius:50%;
+  border:3px solid var(--border);border-top-color:var(--ig2);
+  animation:spin .75s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loader p{color:var(--muted);font-size:14px;}
+
+/* RESULTS */
+#results{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:0 20px 80px;}
+
+/* Single card */
+.single-card{
+  background:var(--card);border:1px solid var(--border);border-radius:24px;
+  overflow:hidden;display:flex;animation:fadeUp .4s ease;
+}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:none;}}
+.single-thumb{width:260px;min-height:260px;flex-shrink:0;position:relative;overflow:hidden;background:var(--card2);}
+.single-thumb img{width:100%;height:100%;object-fit:cover;display:block;}
+.thumb-overlay{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.25);
+}
+.play-circle{
+  width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.9);
+  display:flex;align-items:center;justify-content:center;
+}
+.play-circle svg{width:20px;height:20px;margin-left:3px;}
+.single-info{padding:28px 32px;flex:1;min-width:0;}
+.single-uploader{
+  font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;
+  background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  margin-bottom:8px;
+}
+.single-info h2{font-family:'Syne',sans-serif;font-size:19px;font-weight:700;margin-bottom:6px;line-height:1.4;word-break:break-word;}
+.single-dur{font-size:12px;color:var(--muted);margin-bottom:24px;}
+.formats{display:flex;flex-direction:column;gap:9px;}
+.format-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:11px 15px;border-radius:12px;background:var(--card2);border:1px solid var(--border);
+  gap:12px;
+}
+.format-label{font-size:13px;color:var(--text);}
+.format-label span{color:var(--muted);font-size:11px;margin-left:5px;}
+.btn-dl{
+  padding:8px 18px;border-radius:8px;border:none;cursor:pointer;
+  font-size:12px;font-weight:500;font-family:'DM Sans',sans-serif;
+  background:var(--grad);color:#fff;flex-shrink:0;
+  transition:opacity .2s,transform .15s;
+}
+.btn-dl:hover{opacity:.85;transform:scale(1.03);}
+
+/* Profile grid */
+.profile-header{text-align:center;margin-bottom:28px;animation:fadeUp .4s ease;}
+.profile-header h2{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;}
+.profile-header p{color:var(--muted);font-size:13px;margin-top:5px;}
+.grid-controls{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:16px;flex-wrap:wrap;gap:10px;
+}
+.select-all-btn{
+  padding:8px 18px;border-radius:10px;border:1px solid var(--border);
+  background:var(--card);color:var(--text);cursor:pointer;font-size:13px;
+  font-family:'DM Sans',sans-serif;transition:all .2s;
+}
+.select-all-btn:hover{border-color:rgba(255,255,255,.25);}
+.dl-selected-btn{
+  padding:10px 22px;border-radius:10px;border:none;
+  background:var(--grad);color:#fff;cursor:pointer;font-size:13px;font-weight:500;
+  font-family:'DM Sans',sans-serif;transition:opacity .2s;
+  display:flex;align-items:center;gap:7px;
+}
+.dl-selected-btn:hover{opacity:.85;}
+.dl-selected-btn:disabled{opacity:.4;cursor:not-allowed;}
+.count-badge{background:rgba(255,255,255,.2);border-radius:20px;padding:2px 8px;font-size:11px;}
+.video-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;}
+.video-card{
+  background:var(--card);border:1px solid var(--border);border-radius:18px;
+  overflow:hidden;cursor:pointer;position:relative;
+  transition:transform .2s,border-color .2s,box-shadow .2s;
+  animation:fadeUp .4s ease both;
+}
+.video-card:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.14);}
+.video-card.selected{border-color:var(--ig2);box-shadow:0 0 0 2px rgba(221,42,123,.3);}
+.video-card.selected::after{
+  content:'✓';position:absolute;top:8px;right:8px;z-index:2;
+  width:24px;height:24px;border-radius:50%;background:var(--ig2);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;
+}
+.video-thumb{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:var(--card2);}
+.thumb-ph{
+  width:100%;aspect-ratio:1;background:var(--card2);
+  display:flex;align-items:center;justify-content:center;
+}
+.thumb-ph svg{width:28px;height:28px;opacity:.25;}
+.video-meta{padding:10px 12px 0;}
+.vtitle{font-size:12px;font-weight:500;line-height:1.4;margin-bottom:3px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.vdur{font-size:11px;color:var(--muted);}
+.card-dl-btn{
+  width:100%;padding:9px;margin-top:8px;border:none;
+  background:rgba(221,42,123,.12);color:var(--ig2);
+  font-size:12px;font-weight:500;font-family:'DM Sans',sans-serif;cursor:pointer;
+  transition:background .2s;display:flex;align-items:center;justify-content:center;gap:5px;
+}
+.card-dl-btn:hover{background:rgba(221,42,123,.22);}
+
+/* Error box */
+.error-box{
+  background:rgba(255,80,80,.08);border:1px solid rgba(255,80,80,.25);
+  border-radius:16px;padding:20px 24px;margin:0 auto;max-width:620px;
+  animation:fadeUp .3s ease;
+}
+.error-box h3{color:#ff7070;font-size:15px;margin-bottom:6px;font-family:'Syne',sans-serif;}
+.error-box p{color:var(--muted);font-size:13px;line-height:1.6;}
+.error-box code{
+  display:block;margin-top:12px;padding:10px 14px;border-radius:8px;
+  background:rgba(255,255,255,.05);font-size:12px;color:rgba(240,240,255,.7);
+  font-family:monospace;
+}
+
+/* Toast */
+.toast{
+  position:fixed;bottom:28px;right:28px;z-index:999;padding:13px 18px;border-radius:14px;
+  background:var(--card);border:1px solid rgba(255,80,80,.3);color:#ff7070;
+  font-size:13px;font-family:'DM Sans',sans-serif;max-width:320px;
+  animation:slideIn .3s ease;box-shadow:0 8px 30px rgba(0,0,0,.4);
+}
+.toast.success{border-color:rgba(43,255,143,.3);color:#2bff8f;}
+@keyframes slideIn{from{opacity:0;transform:translateX(16px);}to{opacity:1;transform:none;}}
+
+@media(max-width:640px){
+  nav{padding:14px 16px;}
+  .hero{padding:50px 16px 36px;}
+  .single-card{flex-direction:column;}
+  .single-thumb{width:100%;min-height:200px;}
+  .single-info{padding:18px 20px;}
+  .video-grid{grid-template-columns:repeat(2,1fr);}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">Insta<span>Down</span></div>
+  <div class="status-pill" id="statusPill">
+    <div class="status-dot"></div>
+    <span id="statusText">Checking…</span>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="hero-tag">Instagram Video Downloader</div>
+  <h1>Download any<br><span class="grad">Instagram video</span></h1>
+  <p>Paste a single post or reel link, or enter a profile to bulk-download all reels.</p>
+</section>
+
+<div class="tabs">
+  <div class="tab active" data-tab="single" onclick="switchTab('single')">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 12l2 2 4-4"/></svg>
+    Single Post / Reel
+  </div>
+  <div class="tab" data-tab="profile" onclick="switchTab('profile')">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+    Profile — Bulk
+  </div>
+</div>
+
+<div class="input-wrap">
+  <div class="input-box">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="rgba(240,240,255,.3)" stroke-width="1.5">
+      <rect x="2" y="2" width="20" height="20" rx="5"/>
+      <circle cx="12" cy="12" r="5"/>
+      <circle cx="17.5" cy="6.5" r="1.2" fill="rgba(240,240,255,.3)" stroke="none"/>
+    </svg>
+    <input type="text" id="urlInput" placeholder="Paste Instagram link or @username…" autocomplete="off" spellcheck="false"/>
+    <button class="btn-main" id="fetchBtn" onclick="handleFetch()">
+      <span id="btnText">Fetch</span>
+    </button>
+  </div>
+  <p class="hint-text" id="hintText">
+    Single: <strong>instagram.com/p/…</strong> or <strong>instagram.com/reel/…</strong>
+    &nbsp;·&nbsp; Profile: <strong>@username</strong>
+  </p>
+</div>
+
+<div class="features">
+  <div class="feat"><div class="feat-dot" style="background:var(--ig1)"></div>HD Quality</div>
+  <div class="feat"><div class="feat-dot" style="background:var(--ig2)"></div>No Watermark</div>
+  <div class="feat"><div class="feat-dot" style="background:var(--ig3)"></div>Bulk Download</div>
+  <div class="feat"><div class="feat-dot" style="background:var(--ig4)"></div>Reels &amp; Posts</div>
+  <div class="feat"><div class="feat-dot" style="background:#2bff8f"></div>Free &amp; Local</div>
+</div>
+
+<div class="loader" id="loader">
+  <div class="spinner"></div>
+  <p id="loaderText">Fetching info…</p>
+</div>
+
+<div id="results"></div>
+
+<script>
+// ── state ──────────────────────────────────────────────────────────────────
+let activeTab = 'single';
+let selectedSet = new Set();
+
+// ── health check on load ────────────────────────────────────────────────────
+async function checkHealth() {
+  try {
+    const r = await fetch('/api/health');
+    const d = await r.json();
+    const pill = document.getElementById('statusPill');
+    const txt  = document.getElementById('statusText');
+    if (d.ok) {
+      pill.className = 'status-pill ok';
+      txt.textContent = 'yt-dlp ' + d.ytdlp;
+    } else {
+      pill.className = 'status-pill err';
+      txt.textContent = 'yt-dlp not found';
+      showInstallError();
+    }
+  } catch {
+    document.getElementById('statusPill').className = 'status-pill err';
+    document.getElementById('statusText').textContent = 'Server offline';
+  }
+}
+
+function showInstallError() {
+  document.getElementById('results').innerHTML = `
+    <div class="error-box" style="margin-bottom:24px">
+      <h3>⚠️ yt-dlp not installed</h3>
+      <p>InstaDown needs <strong>yt-dlp</strong> installed on your system to work. Run one of these commands, then restart the server.</p>
+      <code>macOS:   brew install yt-dlp</code>
+      <code>Linux:   sudo curl -L https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp &amp;&amp; sudo chmod +x /usr/local/bin/yt-dlp</code>
+      <code>Windows: pip install yt-dlp</code>
+      <code>All:     pip install -U yt-dlp</code>
+    </div>`;
+}
+
+// ── tab ─────────────────────────────────────────────────────────────────────
+function switchTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  document.getElementById('urlInput').placeholder =
+    tab === 'single' ? 'Paste post or reel link…' : 'Enter @username or profile URL…';
+  document.getElementById('results').innerHTML = '';
+  selectedSet.clear();
+}
+
+// ── main handler ────────────────────────────────────────────────────────────
+async function handleFetch() {
+  const raw = document.getElementById('urlInput').value.trim();
+  if (!raw) { showToast('Please enter a URL or username'); return; }
+
+  setLoading(true);
+  document.getElementById('results').innerHTML = '';
+  selectedSet.clear();
+
+  try {
+    if (activeTab === 'single') await fetchSingle(raw);
+    else                        await fetchProfile(raw);
+  } catch (e) {
+    showError(e.message);
+  } finally {
+    setLoading(false);
+  }
+}
+
+// ── single post / reel ──────────────────────────────────────────────────────
+async function fetchSingle(url) {
+  if (!url.startsWith('http')) url = 'https://www.instagram.com/' + url.replace(/^@/,'');
+
+  const r = await fetch('/api/info', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url })
+  });
+
+  let data;
+  const text = await r.text();
+  try { data = JSON.parse(text); }
+  catch { throw new Error('Server returned invalid response. Check terminal for errors.'); }
+
+  if (data.error) throw new Error(data.error);
+  renderSingle(data, url);
+}
+
+function renderSingle(data, originalUrl) {
+  const enc = encodeURIComponent(originalUrl);
+  const formatsHtml = (data.formats && data.formats.length)
+    ? data.formats.map(f => `
+        <div class="format-row">
+          <div class="format-label">
+            ${esc(f.ext?.toUpperCase() || 'MP4')}
+            <span>${esc(f.resolution || 'Best')}${f.filesize ? ' · ' + fmtSize(f.filesize) : ''}</span>
+          </div>
+          <button class="btn-dl" onclick="dlVideo('${enc}','${esc(f.format_id)}','video.mp4')">↓ Download</button>
+        </div>`)
+      .join('')
+    : `<div class="format-row">
+         <div class="format-label">MP4 <span>Best quality</span></div>
+         <button class="btn-dl" onclick="dlVideo('${enc}','best','video.mp4')">↓ Download</button>
+       </div>`;
+
+  document.getElementById('results').innerHTML = `
+    <div class="single-card">
+      <div class="single-thumb">
+        ${data.thumbnail
+          ? `<img src="${esc(data.thumbnail)}" loading="lazy" alt=""/>`
+          : `<div style="height:100%;display:flex;align-items:center;justify-content:center">
+               <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="1.5">
+                 <polygon points="5 3 19 12 5 21 5 3"/>
+               </svg>
+             </div>`}
+        <div class="thumb-overlay">
+          <div class="play-circle">
+            <svg viewBox="0 0 24 24" fill="#111"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          </div>
+        </div>
+      </div>
+      <div class="single-info">
+        <div class="single-uploader">@${esc(data.uploader || 'Instagram')}</div>
+        <h2>${esc(data.title || 'Instagram Video')}</h2>
+        <div class="single-dur">${data.duration ? '⏱ ' + fmtDur(data.duration) : ''}</div>
+        <div class="formats">${formatsHtml}</div>
+      </div>
+    </div>`;
+}
+
+// ── profile / bulk ──────────────────────────────────────────────────────────
+async function fetchProfile(input) {
+  let username = input.replace('@','').replace(/.*instagram\.com\//,'').replace(/\//,'').split('?')[0].trim();
+  document.getElementById('loaderText').textContent = `Loading @${username}'s reels…`;
+
+  const r = await fetch('/api/profile', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, limit: 18 })
+  });
+
+  let data;
+  const text = await r.text();
+  try { data = JSON.parse(text); }
+  catch { throw new Error('Server returned invalid response. Check terminal for errors.'); }
+
+  if (data.error) throw new Error(data.error);
+  renderProfile(data);
+}
+
+function renderProfile({ username, entries }) {
+  if (!entries || !entries.length) {
+    showError(`No videos found for @${username}. Make sure the profile is public.`);
+    return;
+  }
+
+  document.getElementById('results').innerHTML = `
+    <div class="profile-header">
+      <h2>@${esc(username)}</h2>
+      <p>${entries.length} video${entries.length !== 1 ? 's' : ''} found</p>
+    </div>
+    <div class="grid-controls">
+      <button class="select-all-btn" onclick="toggleSelectAll(${entries.length})">Select All</button>
+      <button class="dl-selected-btn" id="dlSelBtn" onclick="downloadSelected()" disabled>
+        ↓ Download Selected <span class="count-badge" id="selCount">0</span>
+      </button>
+    </div>
+    <div class="video-grid">
+      ${entries.map((e, i) => `
+        <div class="video-card" id="vc_${i}" data-url="${encodeURIComponent(e.url)}"
+             onclick="toggleCard(${i})" style="animation-delay:${i*35}ms">
+          ${e.thumbnail
+            ? `<img class="video-thumb" src="${esc(e.thumbnail)}" loading="lazy" alt=""/>`
+            : `<div class="thumb-ph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>`}
+          <div class="video-meta">
+            <div class="vtitle">${esc(e.title || 'Reel')}</div>
+            ${e.duration ? `<div class="vdur">⏱ ${fmtDur(e.duration)}</div>` : ''}
+          </div>
+          <button class="card-dl-btn"
+            onclick="event.stopPropagation();dlVideo('${encodeURIComponent(e.url)}','best','${esc((e.title||'reel').replace(/[^a-z0-9]/gi,'_'))}.mp4')">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 20h16"/>
+            </svg>
+            Download
+          </button>
+        </div>`).join('')}
+    </div>`;
+}
+
+function toggleCard(i) {
+  const el = document.getElementById('vc_' + i);
+  if (selectedSet.has(i)) { selectedSet.delete(i); el.classList.remove('selected'); }
+  else                    { selectedSet.add(i);    el.classList.add('selected'); }
+  updSelCount();
+}
+
+function updSelCount() {
+  const n = selectedSet.size;
+  const countEl = document.getElementById('selCount');
+  const btnEl   = document.getElementById('dlSelBtn');
+  if (countEl) countEl.textContent = n;
+  if (btnEl)   btnEl.disabled = n === 0;
+}
+
+function toggleSelectAll(total) {
+  const allSel = selectedSet.size === total;
+  selectedSet.clear();
+  for (let i = 0; i < total; i++) {
+    const el = document.getElementById('vc_' + i);
+    if (!el) continue;
+    if (!allSel) { selectedSet.add(i); el.classList.add('selected'); }
+    else         { el.classList.remove('selected'); }
+  }
+  updSelCount();
+}
+
+async function downloadSelected() {
+  const urls = [];
+  selectedSet.forEach(i => {
+    const el = document.getElementById('vc_' + i);
+    if (el && el.dataset.url) urls.push(el.dataset.url);
+  });
+  if (!urls.length) return;
+  showToast(`Starting ${urls.length} download${urls.length > 1 ? 's' : ''}…`, true);
+  for (let i = 0; i < urls.length; i++) {
+    await sleep(i * 900);
+    triggerDl(`/api/download?url=${urls[i]}&filename=video_${i+1}.mp4`);
+  }
+}
+
+// ── helpers ─────────────────────────────────────────────────────────────────
+function dlVideo(encUrl, formatId, filename) {
+  showToast('Download starting…', true);
+  triggerDl(`/api/download?url=${encUrl}&format=${encodeURIComponent(formatId)}&filename=${encodeURIComponent(filename)}`);
+}
+
+function triggerDl(href) {
+  const a = document.createElement('a');
+  a.href = href; a.download = '';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+}
+
+function setLoading(on) {
+  document.getElementById('loader').classList.toggle('show', on);
+  document.getElementById('fetchBtn').disabled = on;
+  document.getElementById('btnText').textContent = on ? '…' : 'Fetch';
+  if (on) document.getElementById('loaderText').textContent = 'Fetching info…';
+}
+
+function showError(msg) {
+  document.getElementById('results').innerHTML = `
+    <div class="error-box">
+      <h3>Something went wrong</h3>
+      <p>${esc(msg)}</p>
+    </div>`;
+}
+
+function showToast(msg, success = false) {
+  const t = document.createElement('div');
+  t.className = 'toast' + (success ? ' success' : '');
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+function fmtDur(s) {
+  const m = Math.floor(s / 60), sec = Math.floor(s % 60);
+  return `${m}:${String(sec).padStart(2,'0')}`;
+}
+function fmtSize(b) {
+  if (!b) return '';
+  return b > 1e6 ? (b/1e6).toFixed(1)+' MB' : (b/1e3).toFixed(0)+' KB';
+}
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+document.getElementById('urlInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') handleFetch();
+});
+
+checkHealth();
+</script>
+</body>
+</html>
